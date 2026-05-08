@@ -2,11 +2,20 @@
   "name": "pt-stocks-stream-web",
   "version": "0.1.0",
   "private": true,
+  "description": "Next.js frontend for pt-stocks-stream — live PSI-20 ticker over WebSocket.",
+  "author": "Roberto Fernandes <roberto.fernandes@datamentors.pt>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RobertoCCC/pt-stocks-stream-web.git"
+  },
+  "homepage": "https://github.com/RobertoCCC/pt-stocks-stream",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.2.6",
