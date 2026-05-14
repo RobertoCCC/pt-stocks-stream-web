@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# pt-stocks-stream-web
 
-## Getting Started
+Next.js frontend for [`pt-stocks-stream`](https://github.com/RobertoCCC/pt-stocks-stream) — a live PSI-20 ticker fanned out over WebSocket from a Go backend.
 
-First, run the development server:
+The page maintains a single WebSocket connection to the fan-out server, decodes each tick envelope, and updates a sortable grid with per-symbol sparklines. Reconnects use full-jitter exponential backoff so a transient drop does not cause a stampede when many tabs reconnect at once.
+
+## Live demo
+
+- **App**: <https://pt-stocks-stream-web.vercel.app>
+- **WebSocket backend**: see the [main repo](https://github.com/RobertoCCC/pt-stocks-stream) for the Go services that publish the stream.
+
+## Stack
+
+- Next.js 16 (App Router + Turbopack)
+- React 19
+- TypeScript
+- Tailwind CSS v4
+- Native browser `WebSocket` (no socket.io / no third-party WS client)
+
+## Local development
+
+The frontend expects a wsserver reachable at `NEXT_PUBLIC_WS_URL`. The easiest way to get one running is to clone the backend repo and use its docker-compose:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/RobertoCCC/pt-stocks-stream
+cd pt-stocks-stream
+docker compose up --build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then in this repo:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local       # NEXT_PUBLIC_WS_URL=ws://localhost:8080/ws
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open <http://localhost:3000>.
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+| Script              | Purpose                                |
+| ------------------- | -------------------------------------- |
+| `npm run dev`       | Start the Turbopack dev server.        |
+| `npm run build`     | Production build.                      |
+| `npm run start`     | Serve the production build.            |
+| `npm run lint`      | Run ESLint.                            |
+| `npm run typecheck` | `tsc --noEmit` — strict TypeScript.    |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Variable              | Default                  | Notes                              |
+| --------------------- | ------------------------ | ---------------------------------- |
+| `NEXT_PUBLIC_WS_URL`  | `ws://localhost:8080/ws` | WebSocket endpoint of the wsserver. |
 
-## Deploy on Vercel
+## Design notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **One source of truth.** `useStocksWs` owns the connection lifecycle and keeps the latest quote per symbol plus a 30-point ring buffer for the sparkline. Components are pure renderers over that state.
+- **Reactive without churn.** The reducer merges incoming quotes into a keyed map — React only re-renders rows whose props changed, which keeps the page smooth even when ticks arrive every second.
+- **Connection badge stays honest.** The header dot reflects the real `WebSocket.readyState`, and the "Xs ago" label refreshes every second from a single `setInterval`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
+
+MIT — see [LICENSE](./LICENSE).
